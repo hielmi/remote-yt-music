@@ -1,0 +1,25 @@
+# Dependencies
+service/node_modules/
+node_modules/
+
+# Runtime SQLite database, WAL/SHM files, logs, and locks
+storage/*.sqlite
+storage/*.sqlite-wal
+storage/*.sqlite-shm
+storage/*.log
+storage/*.lock
+
+# Environment & local secrets
+.env
+.env.*
+!.env.example
+
+# OS & Editor files
+.DS_Store
+Thumbs.db
+desktop.ini
+.vscode/
+.idea/
+*.swp
+*.swo
+*~

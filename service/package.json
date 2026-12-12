@@ -1,0 +1,13 @@
+{
+  "name": "remote-yt-music-service",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Local InnerTube (YouTube Music) helper service for Remote YT Music",
+  "scripts": {
+    "start": "node server.mjs"
+  },
+  "dependencies": {
+    "youtubei.js": "^16.0.0"
+  }
+}
