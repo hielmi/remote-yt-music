@@ -120,9 +120,24 @@ $isHost = Bootstrap::isHostAuthorized($db);
 
         <!-- TAB 2: EXPLORE YT MUSIC -->
         <section id="exploreSection" style="display:none;">
-            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
-                <span style="font-size:0.85rem;color:var(--muted);">Rekomendasi, Charts, dan Mood dari YouTube Music</span>
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;gap:8px;flex-wrap:wrap;">
+                <span style="font-size:0.85rem;color:var(--muted);">Rekomendasi sesuai lagu yang diputar, Charts Indonesia, &amp; Mood YouTube Music</span>
                 <button id="refreshExploreBtn" class="btn btn-sm" type="button">Muat Ulang</button>
+            </div>
+            <div id="exploreMoodChips" class="chips">
+                <button class="chip active" type="button" data-mood="for_you">✨ Untuk Ruangan</button>
+                <button class="chip" type="button" data-mood="charts">🔥 Charts ID</button>
+                <button class="chip" type="button" data-mood="indonesian_pop">Pop Indo</button>
+                <button class="chip" type="button" data-mood="indie">Indie</button>
+                <button class="chip" type="button" data-mood="santai">Santai</button>
+                <button class="chip" type="button" data-mood="sedih">Galau</button>
+                <button class="chip" type="button" data-mood="rock_id">Rock Indo</button>
+                <button class="chip" type="button" data-mood="pop">Pop</button>
+                <button class="chip" type="button" data-mood="jpop">J-Pop</button>
+                <button class="chip" type="button" data-mood="kpop">K-Pop</button>
+                <button class="chip" type="button" data-mood="rnb">R&amp;B</button>
+                <button class="chip" type="button" data-mood="pesta">Pesta</button>
+                <button class="chip" type="button" data-mood="dangdut">Dangdut</button>
             </div>
             <div id="exploreContainer">
                 <div class="empty-box">Memuat katalog Explore YouTube Music...</div>

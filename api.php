@@ -182,12 +182,19 @@ try {
         }
 
         case 'explore': {
-            $cacheKey = 'explore:v1';
-            $res = $db->getCachedApi($cacheKey);
+            $mood = strtolower(trim((string)($_GET['mood'] ?? 'for_you')));
+            if (!preg_match('/^[a-z0-9_]{2,24}$/', $mood)) {
+                $mood = 'for_you';
+            }
+            $refresh = !empty($_GET['refresh']);
+            $seedVids = $mood === 'for_you' ? $queue->getExploreSeedVideoIds() : [];
+            $cacheKey = 'explore:v2:' . $mood . ':' . md5(implode(',', $seedVids));
+
+            $res = !$refresh ? $db->getCachedApi($cacheKey) : null;
             if ($res === null) {
-                $res = $ytm->explore();
+                $res = $ytm->explore($seedVids, $mood);
                 if (!empty($res['sections'])) {
-                    $db->putCachedApi($cacheKey, $res, 900);
+                    $db->putCachedApi($cacheKey, $res, 300);
                 }
             }
 
@@ -200,6 +207,8 @@ try {
 
             Bootstrap::jsonResponse([
                 'ok' => true,
+                'mood' => $res['mood'] ?? $mood,
+                'seeds' => $seedVids,
                 'sections' => $sections,
             ]);
         }

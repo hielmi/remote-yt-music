@@ -128,14 +128,14 @@ final class YtmBridge
         return $this->requestWithReload('/search_by_lyrics?' . $qs, 18, 'Gagal mencari lagu berdasarkan lirik.');
     }
 
-    public function explore(): array
+    public function explore(array $seedVideoIds = [], string $mood = 'for_you'): array
     {
-        $this->ensureRunning();
-        $res = $this->request('GET', '/explore', 15);
-        if ($res === null || !($res['ok'] ?? false)) {
-            throw new \RuntimeException($res['error'] ?? 'Gagal memuat Explore YouTube Music.');
+        $params = ['mood' => $mood ?: 'for_you'];
+        $cleanSeeds = array_values(array_filter(array_map('strval', $seedVideoIds), static fn(string $v): bool => Bootstrap::isValidVideoId($v)));
+        if (!empty($cleanSeeds)) {
+            $params['seeds'] = implode(',', array_slice($cleanSeeds, 0, 2));
         }
-        return $res;
+        return $this->requestWithReload('/explore?' . http_build_query($params), 18, 'Gagal memuat Explore YouTube Music.');
     }
 
     public function getPlaylist(string $playlistId, int $limit = 50): array

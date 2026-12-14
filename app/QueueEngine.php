@@ -1814,6 +1814,76 @@ final class QueueEngine
         return (array)($out->fetch() ?: []);
     }
 
+    /**
+     * Pick up to 2 distinct non-banned seed video IDs representing the room's current & recent taste.
+     */
+    public function getExploreSeedVideoIds(): array
+    {
+        $pdo = $this->db->pdo();
+        $banned = $this->loadBannedSets();
+        $seeds = [];
+        $seenVids = [];
+        $seenArtists = [];
+
+        $consider = function (array $row) use (&$seeds, &$seenVids, &$seenArtists, $banned): bool {
+            $vid = trim((string)($row['video_id'] ?? ''));
+            $title = (string)($row['title'] ?? '');
+            $artist = (string)($row['artist'] ?? '');
+            if (!Bootstrap::isValidVideoId($vid) || isset($seenVids[$vid])) {
+                return false;
+            }
+            if ($this->matchesBannedSets($banned, $vid, $title, $artist)) {
+                return false;
+            }
+            $artistNorm = function_exists('mb_strtolower') ? mb_strtolower(trim(explode('•', $artist)[0]), 'UTF-8') : strtolower(trim(explode('•', $artist)[0]));
+            if (count($seeds) >= 1 && $artistNorm !== '' && isset($seenArtists[$artistNorm])) {
+                return false;
+            }
+            $seeds[] = $vid;
+            $seenVids[$vid] = true;
+            if ($artistNorm !== '') {
+                $seenArtists[$artistNorm] = true;
+            }
+            return count($seeds) >= 2;
+        };
+
+        $state = $this->db->getPlayerState();
+        if (!empty($state['current_queue_id'])) {
+            $curStmt = $pdo->prepare('SELECT video_id, title, artist FROM queue_items WHERE id = :id LIMIT 1');
+            $curStmt->execute([':id' => $state['current_queue_id']]);
+            $cur = $curStmt->fetch();
+            if ($cur && $consider($cur)) {
+                return $seeds;
+            }
+        }
+
+        $recentQueue = $pdo->query("
+            SELECT video_id, title, artist FROM queue_items
+            WHERE source_type IN ('request', 'playlist') AND status IN ('pending', 'playing', 'played')
+            ORDER BY CASE WHEN status = 'pending' THEN 0 ELSE 1 END, id DESC
+            LIMIT 15
+        ")->fetchAll();
+        foreach ($recentQueue as $row) {
+            if ($consider($row)) {
+                return $seeds;
+            }
+        }
+
+        $recentHist = $pdo->query("
+            SELECT video_id, title, artist FROM playback_history
+            WHERE outcome = 'played'
+            ORDER BY id DESC
+            LIMIT 15
+        ")->fetchAll();
+        foreach ($recentHist as $row) {
+            if ($consider($row)) {
+                return $seeds;
+            }
+        }
+
+        return $seeds;
+    }
+
     public function unbanSong(int $banId, string $actorName = 'Host', string $actorIp = '127.0.0.1'): bool
     {
         $pdo = $this->db->pdo();

@@ -4,7 +4,9 @@
     var state = {
         tab: 'search',
         searchType: 'song',
+        exploreMood: 'for_you',
         exploreLoaded: false,
+        lastExploreNowVid: '',
         cooldownEndMs: 0,
         lastQueue: null,
         settings: {},
@@ -55,6 +57,7 @@
         searchTypeChips: document.getElementById('searchTypeChips'),
         searchResults: document.getElementById('searchResults'),
         refreshExploreBtn: document.getElementById('refreshExploreBtn'),
+        exploreMoodChips: document.getElementById('exploreMoodChips'),
         exploreContainer: document.getElementById('exploreContainer'),
         requestCountText: document.getElementById('requestCountText'),
         requestList: document.getElementById('requestList'),
@@ -138,8 +141,11 @@
             map[k][0].classList.toggle('active', k === tab);
             map[k][1].style.display = k === tab ? '' : 'none';
         });
-        if (tab === 'explore' && !state.exploreLoaded) {
-            loadExplore();
+        if (tab === 'explore') {
+            var curVid = (state.lastQueue && state.lastQueue.current) ? String(state.lastQueue.current.video_id || '') : '';
+            if (!state.exploreLoaded || (state.exploreMood === 'for_you' && curVid !== state.lastExploreNowVid)) {
+                loadExplore(false);
+            }
         } else if (tab === 'recap' && recapView) {
             recapView.load();
         }
@@ -556,14 +562,18 @@
         }
     });
 
-    async function loadExplore() {
-        el.exploreContainer.innerHTML = '<div class="empty-box">Memuat katalog Explore YouTube Music...</div>';
+    async function loadExplore(forceRefresh) {
+        el.refreshExploreBtn.disabled = true;
+        el.exploreContainer.innerHTML = '<div class="empty-box">Memuat rekomendasi YouTube Music...</div>';
         try {
-            var data = await apiJson('api.php?action=explore');
+            var qs = 'api.php?action=explore&mood=' + encodeURIComponent(state.exploreMood || 'for_you')
+                + (forceRefresh ? '&refresh=1' : '');
+            var data = await apiJson(qs);
             state.exploreLoaded = true;
+            state.lastExploreNowVid = (state.lastQueue && state.lastQueue.current) ? String(state.lastQueue.current.video_id || '') : '';
             var sections = data.sections || [];
             if (sections.length === 0) {
-                el.exploreContainer.innerHTML = '<div class="empty-box">Tidak ada konten Explore saat ini.</div>';
+                el.exploreContainer.innerHTML = '<div class="empty-box">Tidak ada konten Explore untuk kategori ini saat ini.</div>';
                 return;
             }
             el.exploreContainer.innerHTML = sections.map(function (sec) {
@@ -592,10 +602,26 @@
             }).join('');
         } catch (err) {
             el.exploreContainer.innerHTML = '<div class="empty-box" style="color:#fecaca;">' + esc(err.message) + '</div>';
+        } finally {
+            el.refreshExploreBtn.disabled = false;
         }
     }
 
-    el.refreshExploreBtn.addEventListener('click', loadExplore);
+    el.refreshExploreBtn.addEventListener('click', function () {
+        loadExplore(true);
+    });
+
+    if (el.exploreMoodChips) {
+        el.exploreMoodChips.addEventListener('click', function (e) {
+            var btn = e.target.closest('.chip');
+            if (!btn) return;
+            state.exploreMood = btn.dataset.mood || 'for_you';
+            Array.prototype.forEach.call(el.exploreMoodChips.querySelectorAll('.chip'), function (c) {
+                c.classList.toggle('active', c === btn);
+            });
+            loadExplore(false);
+        });
+    }
 
     async function enqueueTrack(trackObj, triggerBtn) {
         if (triggerBtn) triggerBtn.disabled = true;
